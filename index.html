@@ -1,0 +1,1038 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MIDI Trashfire</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+    :root {
+      --ember: #f85b2a;
+      --ember-deep: #c42c0f;
+    }
+    body {
+      background: radial-gradient(1200px 700px at 50% -20%, rgba(255, 60, 0, 0.08), transparent 60%),
+                  radial-gradient(1000px 600px at 10% 120%, rgba(255, 180, 0, 0.06), transparent 65%),
+                  #18181b; /* zinc-950 */
+      font-family: 'Space Grotesk', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #0004; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #52525b; }
+
+    /* Custom Range Slider */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 16px; width: 16px;
+      border-radius: 50%;
+      background: var(--ember);
+      cursor: pointer;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(248, 91, 42, 0.5);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%; height: 4px;
+      cursor: pointer;
+      background: #3f3f46;
+      border-radius: 2px;
+    }
+    input[type=range]:focus { outline: none; }
+
+    /* Dropzone Animation */
+    .dropzone {
+      background: radial-gradient(200px 40px at 50% 0%, rgba(255,255,255,0.05), transparent 70%), linear-gradient(180deg,#1f2228,#121418);
+      transition: all 0.2s ease;
+    }
+    .dropzone.drag-active {
+      border-color: #f85b2a;
+      box-shadow: 0 0 0 4px rgba(248, 91, 42, 0.2);
+      background: radial-gradient(200px 40px at 50% 0%, rgba(248,91,42,0.15), transparent 70%), linear-gradient(180deg,#1f2228,#121418);
+    }
+
+    /* Embers */
+    .ember {
+      position: absolute;
+      width: 3px; height: 3px;
+      background: #ff6a00;
+      border-radius: 50%;
+      filter: blur(0.3px);
+      pointer-events: none;
+    }
+
+    /* Glitch Effect */
+    body.glitch { filter: contrast(115%) saturate(115%); }
+    body.glitch canvas { animation: scan 0.1s linear infinite; }
+    @keyframes scan {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-1px); }
+    }
+
+    /* Buttons */
+    .btn-panel {
+      background: linear-gradient(180deg, #3f3f46, #27272a);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 2px 4px rgba(0,0,0,0.5);
+      transition: all 0.1s;
+    }
+    .btn-panel:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(0,0,0,0.5), 0 0px 0 rgba(0,0,0,0.5); }
+    .btn-danger {
+      background: linear-gradient(180deg, var(--ember), var(--ember-deep));
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 2px 4px rgba(0,0,0,0.5);
+    }
+  </style>
+</head>
+<body class="text-zinc-300 min-h-screen flex flex-col items-center py-6 px-4">
+
+  <div class="max-w-6xl w-full flex flex-col gap-6">
+    
+    <!-- Header -->
+    <header class="flex items-baseline justify-between border-b border-zinc-800 pb-4">
+      <div class="flex items-baseline gap-4">
+        <h1 class="text-3xl font-bold tracking-widest uppercase drop-shadow-[0_0_10px_rgba(255,80,0,0.2)]">
+          <span class="text-zinc-400">MIDI</span> <span class="text-orange-500 italic -skew-x-2 inline-block">Trashfire</span>
+        </h1>
+        <span class="text-xs bg-black/50 px-2 py-1 rounded-md border border-zinc-700/50 text-zinc-400">PS1-Style Chaos Processor</span>
+      </div>
+      <div class="text-sm text-zinc-500 italic">“Your music. Now with structural failure.”</div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      
+      <!-- Left Controls -->
+      <section class="lg:col-span-3 flex flex-col gap-5 bg-zinc-900/50 p-5 rounded-xl border border-zinc-800/50 backdrop-blur-sm">
+        
+        <!-- Volume -->
+        <div>
+          <label class="flex justify-between text-xs text-zinc-400 mb-2 uppercase tracking-wider">
+            <span>Master Vol</span> <span id="volVal">80%</span>
+          </label>
+          <input id="volume" type="range" min="0" max="100" value="80" step="1" />
+        </div>
+
+        <!-- Chaos Engines -->
+        <div class="mt-1">
+          <div class="text-xs text-orange-400 font-bold mb-2 uppercase tracking-wider border-b border-zinc-800 pb-1">Engines</div>
+          <div class="mb-3">
+            <label class="flex justify-between text-xs text-zinc-400 mb-1 uppercase tracking-wider">
+              <span>Melody Chaos</span> <span id="melodyChaosVal">0%</span>
+            </label>
+            <input id="melodyChaos" type="range" min="0" max="100" value="0" step="1" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs text-zinc-400 mb-1 uppercase tracking-wider">
+              <span>Rhythm Chaos</span> <span id="rhythmChaosVal">0%</span>
+            </label>
+            <input id="rhythmChaos" type="range" min="0" max="100" value="0" step="1" />
+          </div>
+        </div>
+
+        <!-- Mutation Vectors -->
+        <div class="mt-1">
+          <div class="text-xs text-blue-400 font-bold mb-2 uppercase tracking-wider border-b border-zinc-800 pb-1">Mutation Vectors</div>
+          <div class="mb-3">
+            <label class="flex justify-between text-xs text-zinc-400 mb-1 uppercase tracking-wider" title="Controls how much notes slip off the tempo grid.">
+              <span>Time Jitter</span> <span id="timeJitterVal">1.0x</span>
+            </label>
+            <input id="timeJitter" type="range" min="0" max="100" value="50" step="1" />
+          </div>
+          <div class="mb-3">
+            <label class="flex justify-between text-xs text-zinc-400 mb-1 uppercase tracking-wider" title="Controls scale morphing and oscillator decay.">
+              <span>Pitch Decay</span> <span id="pitchDecayVal">1.0x</span>
+            </label>
+            <input id="pitchDecay" type="range" min="0" max="100" value="50" step="1" />
+          </div>
+          <div>
+            <label class="flex justify-between text-xs text-zinc-400 mb-1 uppercase tracking-wider" title="Controls stuttering, reversals, and ghost notes.">
+              <span>Glitch Amount</span> <span id="glitchAmountVal">1.0x</span>
+            </label>
+            <input id="glitchAmount" type="range" min="0" max="100" value="50" step="1" />
+          </div>
+        </div>
+
+        <!-- Density -->
+        <div class="mt-1">
+          <label class="flex justify-between text-xs text-zinc-400 mb-2 uppercase tracking-wider">
+            <span>Note Density</span> <span id="densityVal">1.00</span>
+          </label>
+          <input id="density" type="range" min="0.10" max="1.00" value="1.00" step="0.05" />
+        </div>
+
+        <!-- Toggles -->
+        <div class="flex flex-col gap-3 mt-2">
+          <label class="flex items-center gap-3 text-sm cursor-pointer hover:text-white transition-colors">
+            <input id="autoBurn" type="checkbox" class="w-4 h-4 accent-orange-500 bg-zinc-800 border-zinc-700 rounded" />
+            <span>Auto-Burn <span class="text-xs text-zinc-500">(Escalating)</span></span>
+          </label>
+          <label class="flex items-center gap-3 text-sm cursor-pointer hover:text-white transition-colors">
+            <input id="detuneToggle" type="checkbox" checked class="w-4 h-4 accent-orange-500 bg-zinc-800 border-zinc-700 rounded" />
+            <span>Enable Detuning</span>
+          </label>
+          <label class="flex items-center gap-3 text-sm cursor-pointer hover:text-white transition-colors">
+            <input id="loopToggle" type="checkbox" class="w-4 h-4 accent-orange-500 bg-zinc-800 border-zinc-700 rounded" />
+            <span>Loop Playback</span>
+          </label>
+        </div>
+
+        <hr class="border-zinc-800 my-2" />
+
+        <!-- Transport Buttons -->
+        <div class="grid grid-cols-2 gap-2">
+          <button id="playBtn" class="btn-panel py-2 rounded-lg font-bold text-sm text-zinc-200">PLAY</button>
+          <button id="stopBtn" class="btn-panel py-2 rounded-lg font-bold text-sm text-zinc-200">STOP</button>
+          <button id="panicBtn" class="btn-danger col-span-2 py-2 rounded-lg font-bold text-sm text-white mt-1 uppercase tracking-widest">Extinguish</button>
+        </div>
+
+        <!-- Exports -->
+        <div class="grid grid-cols-2 gap-2 mt-2">
+          <button id="exportMIDIBtn" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs py-2 rounded text-zinc-300 transition-colors">Export MIDI</button>
+          <button id="exportWAVBtn" class="bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs py-2 rounded text-zinc-300 transition-colors">Export WAV</button>
+        </div>
+      </section>
+
+      <!-- Center: Dropzone & Visualizer -->
+      <section class="lg:col-span-6 flex flex-col gap-4">
+        
+        <!-- Dropzone -->
+        <div id="drop" class="dropzone relative border-2 border-dashed border-zinc-700/50 rounded-xl h-48 flex items-center justify-center cursor-pointer group">
+          <input type="file" id="fileInput" accept=".mid,.midi" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+          
+          <div class="w-11/12 h-24 rounded-lg bg-gradient-to-b from-zinc-800 to-zinc-950 border border-zinc-700/50 relative flex items-center justify-center overflow-hidden shadow-2xl">
+            <div class="absolute inset-0 bg-gradient-to-tr from-white/5 to-transparent mix-blend-screen"></div>
+            <div class="relative z-10 text-orange-400/80 font-bold tracking-[0.2em] uppercase text-sm group-hover:text-orange-400 transition-colors flex flex-col items-center gap-2">
+              <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+              Drop .MID Here or Click
+            </div>
+          </div>
+        </div>
+
+        <!-- Visualizer -->
+        <div class="relative w-full bg-black rounded-xl border border-zinc-800 overflow-hidden shadow-inner flex-grow">
+          <canvas id="visual" width="800" height="280" class="w-full h-full block"></canvas>
+          <!-- Custom Playhead overlay (drawn via canvas now, but keeping container for structure) -->
+        </div>
+
+      </section>
+
+      <!-- Right: Meter & Logs -->
+      <section class="lg:col-span-3 flex flex-col gap-4">
+        
+        <!-- Flame Meter -->
+        <div class="bg-black/50 border border-zinc-800/80 rounded-xl p-4">
+          <div class="text-xs text-zinc-400 uppercase tracking-wider mb-3 flex justify-between">
+            <span>Flame Meter</span>
+            <span id="statusIcon" class="text-green-500">●</span>
+          </div>
+          
+          <!-- Bar -->
+          <div class="h-3 bg-zinc-900 rounded-full overflow-hidden border border-zinc-700/50 relative shadow-inner">
+            <div id="meterFill" class="h-full w-0 bg-gradient-to-r from-orange-500 to-red-600 transition-all duration-100 ease-linear shadow-[inset_0_0_10px_rgba(255,0,0,0.8)]"></div>
+          </div>
+          
+          <!-- Embers Box -->
+          <div id="embers" class="relative h-28 overflow-hidden rounded-lg mt-3 bg-gradient-to-b from-zinc-900 to-black border border-zinc-800/50"></div>
+          
+          <!-- Boss Voice -->
+          <div id="bossVoice" class="mt-3 text-red-400 font-bold text-sm min-h-[1.25rem] text-center italic" aria-live="polite"></div>
+        </div>
+
+        <!-- Status & Log -->
+        <div class="flex flex-col bg-zinc-900/50 border border-zinc-800/50 rounded-xl p-4 flex-grow">
+          <div class="text-xs text-orange-400 mb-2 font-bold uppercase tracking-wider border-b border-zinc-800 pb-2">Terminal</div>
+          <div id="status" class="text-sm text-zinc-300 mb-3 break-words">Awaiting sequence data...</div>
+          <div id="log" class="text-[10px] text-zinc-500 flex-grow overflow-auto h-32 flex flex-col gap-1 pr-1 font-mono"></div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // MIDI Trashfire v4 — Complete Overhaul
+    (() => {
+      'use strict';
+
+      // ---------- Utilities ----------
+      const el = id => document.getElementById(id);
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const rand = (a, b) => a + Math.random() * (b - a);
+      const irand = (a, b) => Math.floor(rand(a, b + 1));
+      const choice = arr => arr[Math.floor(Math.random() * arr.length)];
+
+      function log(...args) {
+        const msg = args.map(a => typeof a === 'object' ? JSON.stringify(a) : String(a)).join(' ');
+        const logContainer = el('log');
+        const line = document.createElement('div');
+        line.textContent = `> ${msg}`;
+        logContainer.appendChild(line);
+        logContainer.scrollTop = logContainer.scrollHeight;
+      }
+
+      function setStatus(t, color = 'text-zinc-300') { 
+        const statusEl = el('status');
+        statusEl.textContent = t; 
+        statusEl.className = `text-sm mb-3 break-words ${color}`;
+      }
+
+      // ---------- WebAudio Setup ----------
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioContext();
+      const masterGain = ctx.createGain();
+      
+      // Init Master Volume
+      masterGain.gain.value = Number(el('volume').value) / 100;
+      masterGain.connect(ctx.destination);
+
+      // Buses
+      const musicBus = ctx.createGain();
+      const drumBus = ctx.createGain();
+      musicBus.gain.value = 1.0;
+      drumBus.gain.value = 0.95;
+      musicBus.connect(masterGain);
+      drumBus.connect(masterGain);
+
+      // For audio export
+      const mixOut = ctx.createMediaStreamDestination();
+      masterGain.connect(mixOut);
+      let mediaRecorder;
+      let recordedChunks = [];
+
+      // UI sounds
+      function uiClick() {
+        if(ctx.state !== 'running') ctx.resume();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'square'; o.frequency.value = 420;
+        g.gain.value = 0.0001;
+        o.connect(g).connect(masterGain);
+        const t = ctx.currentTime;
+        g.gain.exponentialRampToValueAtTime(0.1, t + 0.01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
+        o.start(t); o.stop(t + 0.15);
+      }
+      function uiIgnition() {
+        if(ctx.state !== 'running') ctx.resume();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(80, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(20, ctx.currentTime + 0.5);
+        g.gain.value = 0.0001;
+        o.connect(g).connect(masterGain);
+        const t = ctx.currentTime;
+        g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+        o.start(t); o.stop(t + 0.72);
+      }
+
+      // ---------- Visuals: Embers & Visualizer ----------
+      function spawnEmber() {
+        const embersEl = el('embers');
+        const e = document.createElement('div');
+        e.className = 'ember';
+        e.style.left = irand(0, embersEl.clientWidth) + 'px';
+        e.style.bottom = '-5px';
+        e.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+        e.style.width = e.style.height = (2 + Math.random() * 3) + 'px';
+        embersEl.appendChild(e);
+        
+        const vy = rand(30, 80);
+        const life = rand(1.0, 2.2);
+        const start = performance.now();
+        
+        function step(now) {
+          const t = (now - start) / 1000;
+          if (t > life) { e.remove(); return; }
+          e.style.transform = `translate(${Math.sin(t * 8) * 10}px, ${-t * vy}px)`;
+          e.style.opacity = String(Math.max(0, 1 - t / life));
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      setInterval(() => {
+        const m = Number(el('melodyChaos').value);
+        const r = Number(el('rhythmChaos').value);
+        const c = (m + r) / 2; // Average chaos for the meter
+        el('meterFill').style.width = c + '%';
+        
+        // Dynamic Embers based on average chaos
+        if (Math.random() < c / 150) spawnEmber();
+        
+        // Boss Voice
+        const boss = el('bossVoice');
+        if (c >= 95 && Math.random() < 0.05) {
+          boss.textContent = choice([
+            "You thought you could control it…",
+            "Entropy always wins.",
+            "The machine devours melody.",
+            "All structure must burn."
+          ]);
+        } else if (c < 90 && Math.random() < 0.1) {
+          boss.textContent = '';
+        }
+        
+        document.body.classList.toggle('glitch', c > 90);
+      }, 100);
+
+      // Canvas Visualizer
+      const visual = el('visual');
+      const vctx = visual.getContext('2d');
+      let animFrameId = null;
+
+      function drawVisualizer(music, drums, progressSec = -1, totalDuration = 0) {
+        // Resize check for HD-DPI
+        const rect = visual.getBoundingClientRect();
+        if (visual.width !== rect.width || visual.height !== rect.height) {
+          visual.width = rect.width;
+          visual.height = rect.height;
+        }
+
+        const w = visual.width;
+        const h = visual.height;
+
+        vctx.clearRect(0, 0, w, h);
+        
+        // Draw grid
+        vctx.strokeStyle = '#3f3f4633';
+        vctx.lineWidth = 1;
+        vctx.beginPath();
+        for(let i=1; i<10; i++) {
+          vctx.moveTo(0, h * (i/10)); vctx.lineTo(w, h * (i/10));
+          vctx.moveTo(w * (i/10), 0); vctx.lineTo(w * (i/10), h);
+        }
+        vctx.stroke();
+
+        // Time window for visualization (show 8 seconds of music at a time)
+        const viewWindow = 8; 
+        const windowStart = progressSec > 0 ? progressSec - (viewWindow * 0.2) : 0; // Playhead at 20%
+        const windowEnd = windowStart + viewWindow;
+
+        function xMap(time) {
+          if (progressSec < 0) return (time % viewWindow) / viewWindow * w; // Static wrap mode
+          return ((time - windowStart) / viewWindow) * w; // Scrolling mode
+        }
+
+        // Draw Music (Red/Orange lines)
+        vctx.lineWidth = 2;
+        vctx.lineCap = 'round';
+        music.forEach((n, i) => {
+          if (progressSec >= 0 && (n.start > windowEnd || n.start + n.duration < windowStart)) return;
+          if (progressSec < 0 && i > 800) return; // Limit drawing in static mode
+          
+          const x = xMap(n.start);
+          const y = h - (n.pitch / 127) * h;
+          // Scale length to view window
+          const pLen = (n.duration / viewWindow) * w;
+          const len = Math.max(2, pLen);
+          
+          vctx.strokeStyle = (progressSec >= 0 && progressSec >= n.start && progressSec <= n.start + n.duration) 
+            ? '#fff' // highlight playing note
+            : `hsl(${10 + (n.pitch % 30)}, 100%, 60%)`; // Color variation
+            
+          vctx.beginPath();
+          vctx.moveTo(x, y);
+          vctx.lineTo(x + len, y + Math.sin(i * 0.7) * 2); // Slight warp
+          vctx.stroke();
+        });
+
+        // Draw Drums (Yellow blips at bottom)
+        vctx.lineWidth = 3;
+        drums.forEach((n, i) => {
+          if (progressSec >= 0 && (n.start > windowEnd || n.start < windowStart)) return;
+          if (progressSec < 0 && i > 400) return;
+          
+          const x = xMap(n.start);
+          const y = h - 10 - (n.vel ?? 0.5) * 20;
+          
+          vctx.strokeStyle = (progressSec >= 0 && Math.abs(progressSec - n.start) < 0.1) 
+            ? '#fff' 
+            : '#ffbb33';
+            
+          vctx.beginPath();
+          vctx.moveTo(x, y);
+          vctx.lineTo(x, y - 5);
+          vctx.stroke();
+        });
+
+        // Draw Playhead
+        if (progressSec >= 0) {
+          const px = xMap(progressSec);
+          vctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+          vctx.lineWidth = 1;
+          vctx.beginPath();
+          vctx.moveTo(px, 0);
+          vctx.lineTo(px, h);
+          vctx.stroke();
+          
+          // Playhead glow
+          vctx.fillStyle = 'rgba(255, 100, 0, 0.2)';
+          vctx.fillRect(px - 10, 0, 20, h);
+        }
+      }
+
+      function startVisualizerLoop() {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        function loop() {
+          if (isPlaying) {
+            const now = ctx.currentTime - startTime;
+            drawVisualizer(mutatedMusic, mutatedDrums, now, getTotalDuration());
+            animFrameId = requestAnimationFrame(loop);
+          }
+        }
+        loop();
+      }
+
+      // ---------- MIDI Parsing / Writing ----------
+      function readVarLen(dv, idx) {
+        let value = 0, b;
+        do { b = dv.getUint8(idx.i++); value = (value << 7) + (b & 0x7F); } while (b & 0x80);
+        return value;
+      }
+      function writeVarLen(val) {
+        let buffer = val & 0x7F;
+        while ((val >>= 7)) buffer = (buffer << 8) | ((val & 0x7F) | 0x80);
+        const bytes = [];
+        while (true) { bytes.push(buffer & 0xFF); if (buffer & 0x80) buffer >>= 8; else break; }
+        return bytes;
+      }
+
+      function parseSMF(arrayBuffer) {
+        const dv = new DataView(arrayBuffer);
+        let idx = { i: 0 };
+        const readStr = n => { let s=''; for(let k=0;k<n;k++) s+= String.fromCharCode(dv.getUint8(idx.i++)); return s; };
+        const readU16 = () => { const v = dv.getUint16(idx.i); idx.i+=2; return v; };
+        const readU32 = () => { const v = dv.getUint32(idx.i); idx.i+=4; return v; };
+
+        const header = readStr(4); if (header !== 'MThd') throw new Error('Not a valid MIDI file');
+        const headerLen = readU32();
+        const format = readU16();
+        const ntrks = readU16();
+        const division = readU16();
+        idx.i += (headerLen - 6);
+
+        const tracks = [];
+        for (let t=0; t<ntrks; t++) {
+          const id = readStr(4); if (id !== 'MTrk') throw new Error('Bad track header');
+          const len = readU32();
+          const end = idx.i + len;
+          let time = 0, lastStatus = 0;
+          const events = [];
+          while (idx.i < end) {
+            const delta = readVarLen(dv, idx);
+            time += delta;
+            let status = dv.getUint8(idx.i++);
+            if (status < 0x80) { idx.i--; status = lastStatus; } else { lastStatus = status; }
+            
+            if (status === 0xFF) {
+              const type = dv.getUint8(idx.i++);
+              const l = readVarLen(dv, idx);
+              const data = new Uint8Array(arrayBuffer, idx.i, l);
+              idx.i += l;
+              events.push({ delta, type:'meta', metaType:type, data });
+            } else if ((status & 0xF0) === 0xF0) {
+              const l = readVarLen(dv, idx);
+              idx.i += l;
+            } else {
+              const type = status & 0xF0;
+              const ch = status & 0x0F;
+              let p1 = dv.getUint8(idx.i++);
+              let p2 = (type === 0xC0 || type === 0xD0) ? 0 : dv.getUint8(idx.i++);
+              events.push({ delta, type, ch, p1, p2 });
+            }
+          }
+          tracks.push({ events });
+        }
+
+        let tempo = 500000;
+        const ppq = division;
+        const music = [], drums = [];
+        const onMap = new Map();
+        const timeToSec = ticks => (ticks * (tempo/1e6)) / ppq;
+
+        const merged = [];
+        tracks.forEach(tr => {
+          let t = 0;
+          tr.events.forEach(ev => { t += ev.delta; merged.push({...ev, absTime: t}); });
+        });
+        merged.sort((a,b) => a.absTime - b.absTime);
+
+        let lastAbs = 0, currentSec = 0;
+        merged.forEach(ev => {
+          const dticks = ev.absTime - lastAbs;
+          currentSec += timeToSec(dticks);
+          lastAbs = ev.absTime;
+
+          if (ev.type === 'meta' && ev.metaType === 0x51) {
+            if (ev.data.length === 3) tempo = (ev.data[0]<<16) | (ev.data[1]<<8) | ev.data[2];
+          } else if (typeof ev.type === 'number') {
+            if (ev.type === 0x90 && ev.p2 > 0) {
+              onMap.set(ev.ch+','+ev.p1, {start: currentSec, vel: ev.p2, ch: ev.ch, pitch: ev.p1});
+            } else if (ev.type === 0x80 || (ev.type === 0x90 && ev.p2===0)) {
+              const key = ev.ch+','+ev.p1;
+              const on = onMap.get(key);
+              if (on) {
+                const duration = Math.max(0.01, currentSec - on.start);
+                const n = {start: on.start, duration, pitch: ev.p1, vel: on.vel/127, ch: on.ch};
+                if (on.ch === 9) drums.push(n); else music.push(n);
+                onMap.delete(key);
+              }
+            }
+          }
+        });
+        return { ppq, tempo, music, drums, division };
+      }
+
+      function writeSMF({ppq=480, tempo=500000, music=[], drums=[]}) {
+        const secToTicks = sec => Math.round(sec * 1e6 / tempo * ppq);
+        const events = [];
+        events.push({ tick:0, bytes:[0xFF,0x51,0x03, (tempo>>16)&0xFF, (tempo>>8)&0xFF, tempo&0xFF] });
+        const combined = [...music, ...drums];
+        combined.forEach(n => {
+          const onTick = secToTicks(n.start);
+          const offTick = secToTicks(n.start + n.duration);
+          const ch = n.ch ?? 0;
+          const vel = Math.max(1, Math.min(127, Math.round((n.vel??0.8)*127)));
+          events.push({ tick:onTick, bytes:[0x90 | (ch&0x0F), n.pitch & 0x7F, vel]});
+          events.push({ tick:offTick, bytes:[0x80 | (ch&0x0F), n.pitch & 0x7F, 0x00]});
+        });
+        events.sort((a,b) => a.tick - b.tick);
+        let last = 0;
+        const trk = [];
+        for (const ev of events) {
+          const delta = ev.tick - last; last = ev.tick;
+          trk.push(...writeVarLen(delta), ...ev.bytes);
+        }
+        trk.push(0x00, 0xFF, 0x2F, 0x00);
+        const u32 = n => [(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255];
+        const u16 = n => [(n>>>8)&255, n&255];
+        const MThd = [0x4D,0x54,0x68,0x64, 0x00,0x00,0x00,0x06, ...u16(1), ...u16(1), ...u16(ppq)];
+        const MTrk = [0x4D,0x54,0x72,0x6B, ...u32(trk.length), ...trk];
+        return new Uint8Array([...MThd, ...MTrk]);
+      }
+
+      // ---------- Chaos Engines ----------
+      const Scales = {
+        major:[0,2,4,5,7,9,11], minorNat:[0,2,3,5,7,8,10], hungarian:[0,2,3,6,7,8,11],
+        whole:[0,2,4,6,8,10], nonsense:[0,1,1,6,8,9,13], phrygian:[0,1,3,5,7,8,10], octatonic:[0,2,3,5,6,8,9,11]
+      };
+      
+      function quantizeToScale(pitch, root, scale) {
+        const degs = Scales[scale] || Scales.major;
+        const o = Math.floor(pitch/12)*12;
+        const rel = ((pitch - root) % 12 + 12) % 12;
+        let best = rel, mind = 99;
+        for (const d of degs) { const diff = Math.abs(d - rel); if (diff < mind) { mind = diff; best = d; } }
+        return Math.max(0, Math.min(127, o + root + best));
+      }
+
+      let detuneEnabled = true;
+
+      function applyChaosMusic(notes, chaos, vJitter, vPitch, vGlitch) {
+        const jMult = vJitter / 50;
+        const pMult = vPitch / 50;
+        const gMult = vGlitch / 50;
+        
+        const w = {
+          timingSlip: (chaos/100) * jMult, 
+          velocityShred: (chaos/100) * jMult,
+          scaleMut: Math.max(0, (chaos-15)/85) * pMult, 
+          reversal: Math.max(0, (chaos-30)/70) * gMult,
+          pitchDecay: Math.max(0, (chaos-25)/75) * pMult, 
+          stutter: Math.max(0, (chaos-35)/65) * gMult,
+          ghost: Math.max(0, (chaos-60)/40) * gMult, 
+          overlap: Math.max(0, (chaos-70)/30) * jMult,
+          invertMel: Math.max(0, (chaos-65)/35) * pMult, 
+          doubleTempo: (chaos>72 ? (chaos-72)/28 : 0) * gMult
+        };
+        const out = notes.map(n => ({...n}));
+        
+        if (w.timingSlip>0){ let drift=0; for(const n of out){ drift += (Math.random()*2-1) * 0.002 * w.timingSlip; n.start = Math.max(0, n.start + drift); if (Math.random() < 0.1*w.timingSlip) n.start += (Math.random()*2-1)*0.02; } }
+        if (w.velocityShred>0){ for(const n of out){ const f=1+(Math.random()*2-1)*0.6*w.velocityShred; n.vel=Math.max(0.05, Math.min(1.0, (n.vel??0.8)*f));} }
+        if (w.scaleMut>0) { const roots=[0,2,4,5,7,9,11]; const scales=Object.keys(Scales); const root=choice(roots); const scale=choice(scales);
+          for(const n of out){ if (Math.random() < w.scaleMut*0.85) n.pitch = quantizeToScale(n.pitch, root, scale); } }
+        if (w.reversal>0){ const maxStart=out.reduce((a,b)=>Math.max(a,b.start),0); for(const n of out){ if (Math.random()<0.25*w.reversal){ const inv=maxStart-n.start; n.start=Math.max(0, inv); } } }
+        if (w.pitchDecay>0 && detuneEnabled){ let offset=0; for(const n of out){ offset+=(Math.random()*2-1)*0.5*w.pitchDecay; n.pitch=Math.max(0, Math.min(127, Math.round(n.pitch+offset)));} }
+        if (w.stutter>0){ const extra=[]; for(const n of out){ if(Math.random()<0.15*w.stutter){ const reps=1+(Math.random()*3|0); const chunk=n.duration/(reps+1);
+          for(let i=1;i<=reps;i++) extra.push({...n, start:n.start+chunk*i, duration:chunk*0.6}); } } out.push(...extra); }
+        if (w.ghost>0){ const ghosts=[]; for(const n of out){ if(Math.random()<0.15*w.ghost){ ghosts.push({start:Math.max(0,n.start+rand(-0.08,0.08)),duration:Math.max(0.03,n.duration*rand(0.4,0.9)),pitch:Math.max(0, Math.min(127, n.pitch+irand(-5,5))),vel:Math.max(0.02, Math.min(0.5,(n.vel??0.8)*rand(0.2,0.5))),ch:n.ch}); } } out.push(...ghosts); }
+        if (w.overlap>0){ for(const n of out){ if(Math.random()<0.2*w.overlap) n.start=Math.max(0,n.start+rand(-0.05,0.05)); } }
+        if (w.invertMel>0){ const avg=out.reduce((s,n)=>s+n.pitch,0)/Math.max(1,out.length); for(const n of out){ if(Math.random()<0.5*w.invertMel) n.pitch=Math.max(0, Math.min(127, Math.round(avg-(n.pitch-avg))));} }
+        if (w.doubleTempo>0){ for(const n of out){ n.start*=0.5; n.duration*=0.5; } }
+        
+        out.sort((a,b)=>a.start-b.start); return out;
+      }
+
+      function applyChaosDrums(notes, chaos, vJitter, vPitch, vGlitch) {
+        const out = notes.map(n => ({...n}));
+        const jMult = vJitter / 50;
+        const pMult = vPitch / 50;
+        const gMult = vGlitch / 50;
+        
+        const jitter = 0.02 * (chaos/100) * jMult;
+        for (const n of out) {
+          n.start = Math.max(0, n.start + rand(-jitter, jitter));
+          n.vel = Math.max(0.05, Math.min(1.0, (n.vel??0.8) * (0.85 + Math.random()*0.3*jMult)));
+          if ((n.pitch===42||n.pitch===44) && chaos*pMult>60 && Math.random()<0.25) n.pitch = 46;
+          if ((n.pitch===46) && chaos*pMult>60 && Math.random()<0.25) n.pitch = [42,44][Math.random()<0.5?0:1];
+          if (chaos*gMult>50 && Math.random()<0.12*gMult) out.push({...n, start: Math.max(0, n.start + rand(0.01, 0.02)), vel: Math.max(0.02, Math.min(0.6, (n.vel??0.8)*0.6))});
+          if (chaos*gMult>70 && Math.random()<0.15*gMult) out.push({...n, start: Math.max(0, n.start + rand(-0.06, 0.06)), vel: Math.max(0.02, Math.min(0.45, (n.vel??0.8)*0.35))});
+        }
+        if (chaos*gMult>88) for (const n of out){ n.start*=0.5; n.duration*=0.5; }
+        out.sort((a,b)=>a.start-b.start); return out;
+      }
+
+      function applyNoteDensity(notes, density) {
+        if (density >= 0.999) return notes;
+        return notes.filter(() => Math.random() < density);
+      }
+
+      // ---------- Audio Synthesis ----------
+      const noteToFreq = note => 440 * Math.pow(2, (note - 69)/12);
+      
+      function playNote(at, pitch, vel, duration, ch) {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        const f = ctx.createBiquadFilter();
+        const p = ctx.createStereoPanner();
+
+        osc.type = ['square','sawtooth','triangle','square','sawtooth'][ch % 5];
+        osc.frequency.value = noteToFreq(pitch);
+        f.type = 'lowpass';
+        f.frequency.value = 800 + (vel*vel)*4000;
+        g.gain.value = 0.0001;
+
+        osc.connect(f).connect(g).connect(p).connect(musicBus);
+
+        const a = 0.005, d = 0.05, s = 0.25+vel*0.3, r = 0.15;
+        g.gain.setValueAtTime(0.0001, at);
+        g.gain.exponentialRampToValueAtTime(0.35 + vel*0.5, at + a);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.001, s), at + a + d);
+        g.gain.exponentialRampToValueAtTime(0.0001, at + duration + r);
+
+        osc.start(at); osc.stop(at + duration + r + 0.02);
+      }
+
+      const noiseBuf = (() => {
+        const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+        return b;
+      })();
+
+      function playDrum(at, note, vel) {
+        const g = ctx.createGain();
+        g.gain.value = vel;
+        g.connect(drumBus);
+        const is = (n, arr) => arr.includes(n);
+
+        if (is(note, [35,36])) { // Kick
+          const o = ctx.createOscillator(); o.type='sine';
+          o.frequency.setValueAtTime(130, at);
+          o.frequency.exponentialRampToValueAtTime(50, at+0.2);
+          const eg = ctx.createGain(); eg.gain.value=0.0001;
+          o.connect(eg).connect(g);
+          eg.gain.exponentialRampToValueAtTime(1*vel, at+0.005);
+          eg.gain.exponentialRampToValueAtTime(0.0001, at+0.28);
+          o.start(at); o.stop(at+0.32);
+        }
+        else if (is(note, [38,40,37])) { // Snare
+          const src = ctx.createBufferSource(); src.buffer=noiseBuf;
+          const bp = ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=1800; bp.Q=0.6;
+          const eg = ctx.createGain(); eg.gain.value=vel;
+          src.connect(bp).connect(eg).connect(g);
+          src.start(at); eg.gain.exponentialRampToValueAtTime(0.0001, at+0.22);
+        }
+        else if (is(note, [42,44,46,49,57,51])) { // Hats/Cymbals
+          const src = ctx.createBufferSource(); src.buffer=noiseBuf;
+          const hp = ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value= is(note,[46]) ? 5000 : 6000;
+          const eg = ctx.createGain(); eg.gain.value=0.5*vel;
+          src.connect(hp).connect(eg).connect(g); src.start(at);
+          eg.gain.exponentialRampToValueAtTime(0.0001, at + (is(note,[49,57,51]) ? 0.8 : 0.07));
+        }
+        else if (is(note, [41,43,45,47,48,50])) { // Toms
+          const base = {41:90,43:110,45:130,47:150,48:170,50:190}[note] || 120;
+          const o = ctx.createOscillator(); o.type='sine';
+          o.frequency.setValueAtTime(base, at); o.frequency.exponentialRampToValueAtTime(base*0.7, at+0.18);
+          const eg = ctx.createGain(); eg.gain.value=0.8*vel;
+          o.connect(eg).connect(g);
+          eg.gain.exponentialRampToValueAtTime(0.0001, at+0.22);
+          o.start(at); o.stop(at+0.26);
+        } else {
+          const src = ctx.createBufferSource(); src.buffer=noiseBuf;
+          const eg = ctx.createGain(); eg.gain.value=0.3*vel;
+          src.connect(eg).connect(g); src.start(at);
+          eg.gain.exponentialRampToValueAtTime(0.0001, at+0.1);
+        }
+      }
+
+      // ---------- State & Playback ----------
+      let sourceMusic = [];
+      let sourceDrums = [];
+      let mutatedMusic = [];
+      let mutatedDrums = [];
+      let baseTempo = 500000;
+      let basePPQ = 480;
+
+      let isPlaying = false;
+      let startTime = 0;
+      let playHead = 0;
+      let scheduleTimer = null;
+      let isLooping = false;
+
+      const getTotalDuration = () => {
+        if (!mutatedMusic.length && !mutatedDrums.length) return 0;
+        return Math.max(
+          mutatedMusic.reduce((a, b) => Math.max(a, b.start + b.duration), 0),
+          mutatedDrums.reduce((a, b) => Math.max(a, b.start + b.duration), 0)
+        );
+      };
+
+      function schedule() {
+        const lookAhead = 0.15;
+        const now = ctx.currentTime - startTime;
+        const totalDur = getTotalDuration();
+        
+        // Loop Check
+        if (isLooping && now > totalDur + 0.5 && totalDur > 0) {
+          startTime = ctx.currentTime; // Reset start time
+          mutatedMusic.forEach(n => delete n._sched);
+          mutatedDrums.forEach(n => delete n._sched);
+          return;
+        } else if (!isLooping && now > totalDur + 1.0) {
+          stopPlayback();
+          setStatus('Playback finished.', 'text-zinc-400');
+          return;
+        }
+
+        const end = now + lookAhead;
+        for (const n of mutatedMusic) {
+          if (n._sched) continue;
+          if (n.start >= now && n.start < end) {
+            playNote(startTime + n.start, n.pitch, n.vel ?? 0.8, n.duration, n.ch ?? 0);
+            n._sched = true;
+          }
+        }
+        for (const n of mutatedDrums) {
+          if (n._sched) continue;
+          if (n.start >= now && n.start < end) {
+            playDrum(startTime + n.start, n.pitch, n.vel ?? 0.8);
+            n._sched = true;
+          }
+        }
+      }
+
+      function startPlayback() {
+        if (!mutatedMusic.length && !mutatedDrums.length) { setStatus('Nothing to play—load a MIDI first.', 'text-red-400'); return; }
+        if (ctx.state !== 'running') ctx.resume();
+        isPlaying = true;
+        startTime = ctx.currentTime - playHead;
+        
+        mutatedMusic.forEach(n => { if (n.start < playHead) n._sched = true; else delete n._sched; });
+        mutatedDrums.forEach(n => { if (n.start < playHead) n._sched = true; else delete n._sched; });
+        
+        scheduleTimer = setInterval(schedule, 25);
+        startVisualizerLoop();
+        setStatus('Playing sequence...', 'text-green-400');
+        el('statusIcon').classList.add('animate-pulse');
+      }
+
+      function stopPlayback() {
+        isPlaying = false;
+        playHead = 0;
+        clearInterval(scheduleTimer); scheduleTimer = null;
+        if(animFrameId) cancelAnimationFrame(animFrameId);
+        mutatedMusic.forEach(n => delete n._sched);
+        mutatedDrums.forEach(n => delete n._sched);
+        drawVisualizer(mutatedMusic, mutatedDrums); // Draw static
+        setStatus('Playback stopped.', 'text-zinc-400');
+        el('statusIcon').classList.remove('animate-pulse');
+      }
+
+      function panic() {
+        stopPlayback();
+        ctx.suspend().then(() => ctx.resume());
+        setStatus('All oscillators extinguished.', 'text-red-500 font-bold');
+      }
+
+      function rebuild() {
+        const mChaos = Number(el('melodyChaos').value);
+        const rChaos = Number(el('rhythmChaos').value);
+        const vJitter = Number(el('timeJitter').value);
+        const vPitch = Number(el('pitchDecay').value);
+        const vGlitch = Number(el('glitchAmount').value);
+        
+        el('melodyChaosVal').textContent = `${mChaos}%`;
+        el('rhythmChaosVal').textContent = `${rChaos}%`;
+        el('timeJitterVal').textContent = `${(vJitter/50).toFixed(1)}x`;
+        el('pitchDecayVal').textContent = `${(vPitch/50).toFixed(1)}x`;
+        el('glitchAmountVal').textContent = `${(vGlitch/50).toFixed(1)}x`;
+        
+        const dens = Math.max(0.1, Math.min(1.0, Number(el('density').value)));
+        el('densityVal').textContent = dens.toFixed(2);
+
+        let m = applyChaosMusic(sourceMusic, mChaos, vJitter, vPitch, vGlitch);
+        let d = applyChaosDrums(sourceDrums, rChaos, vJitter, vPitch, vGlitch);
+
+        mutatedMusic = applyNoteDensity(m, dens);
+        mutatedDrums = applyNoteDensity(d, dens);
+        
+        if (!isPlaying) drawVisualizer(mutatedMusic, mutatedDrums);
+      }
+
+      let autoBurnTimer = null;
+      function setAutoBurn(on) {
+        if (on) {
+          autoBurnTimer = setInterval(() => {
+            const mc = Number(el('melodyChaos').value);
+            const rc = Number(el('rhythmChaos').value);
+            if (mc < 100 || rc < 100) {
+              if (mc < 100) el('melodyChaos').value = String(mc + 1);
+              if (rc < 100) el('rhythmChaos').value = String(rc + 1);
+              rebuild();
+            }
+          }, 1000);
+        } else {
+          clearInterval(autoBurnTimer); autoBurnTimer = null;
+        }
+      }
+
+      // ---------- Event Listeners ----------
+      // Controls
+      el('volume').addEventListener('input', e => {
+        const vol = e.target.value;
+        el('volVal').textContent = `${vol}%`;
+        masterGain.gain.value = Number(vol) / 100;
+      });
+
+      el('melodyChaos').addEventListener('input', rebuild);
+      el('rhythmChaos').addEventListener('input', rebuild);
+      el('timeJitter').addEventListener('input', rebuild);
+      el('pitchDecay').addEventListener('input', rebuild);
+      el('glitchAmount').addEventListener('input', rebuild);
+      el('density').addEventListener('input', rebuild);
+      el('autoBurn').addEventListener('change', e => setAutoBurn(e.target.checked));
+      
+      el('detuneToggle').addEventListener('change', e => {
+        detuneEnabled = !!e.target.checked;
+        rebuild();
+      });
+
+      el('loopToggle').addEventListener('change', e => {
+        isLooping = !!e.target.checked;
+      });
+
+      el('playBtn').addEventListener('click', () => { uiClick(); startPlayback(); });
+      el('stopBtn').addEventListener('click', () => { uiClick(); stopPlayback(); });
+      el('panicBtn').addEventListener('click', () => { uiClick(); panic(); });
+
+      // File loading logic
+      async function processFile(file) {
+        if (!file) return;
+        if (!file.name.toLowerCase().endsWith('.mid') && !file.name.toLowerCase().endsWith('.midi')) {
+          setStatus('Invalid format. Please load a .mid/.midi file', 'text-red-400');
+          return;
+        }
+        uiIgnition();
+        stopPlayback(); // Stop any current playback
+        const buf = await file.arrayBuffer();
+        try {
+          const parsed = parseSMF(buf);
+          sourceMusic = parsed.music;
+          sourceDrums = parsed.drums;
+          baseTempo = parsed.tempo || 500000;
+          basePPQ = parsed.ppq || parsed.division || 480;
+          
+          const bpm = Math.round(60e6 / baseTempo);
+          setStatus(`Loaded ${file.name} successfully.`, 'text-green-400');
+          log(`Loaded [${file.name}] | ${sourceMusic.length} notes | ${sourceDrums.length} drums | ${bpm} BPM`);
+          
+          rebuild();
+        } catch(err) {
+          setStatus(`Parse Error: ${err.message}`, 'text-red-500 font-bold');
+          console.error(err);
+        }
+      }
+
+      // Drag & Drop
+      const drop = el('drop');
+      drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag-active'); });
+      drop.addEventListener('dragleave', () => drop.classList.remove('drag-active'));
+      drop.addEventListener('drop', e => {
+        e.preventDefault(); drop.classList.remove('drag-active');
+        processFile(e.dataTransfer.files?.[0]);
+      });
+
+      // File Input Fallback
+      el('fileInput').addEventListener('change', e => {
+        processFile(e.target.files?.[0]);
+        e.target.value = ''; // Reset input
+      });
+
+      // Exports
+      el('exportMIDIBtn').addEventListener('click', () => {
+        uiClick();
+        if (!mutatedMusic.length && !mutatedDrums.length){ setStatus('Nothing to export', 'text-zinc-500'); return; }
+        try {
+          const data = writeSMF({ppq:basePPQ, tempo:baseTempo, music: mutatedMusic, drums: mutatedDrums});
+          const blob = new Blob([data], {type:'audio/midi'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'midi_trashfire_output_v4.mid'; a.click();
+          URL.revokeObjectURL(url);
+          setStatus('Exported mutated MIDI successfully.', 'text-green-400');
+          log('Exported MIDI sequence.');
+        } catch(err) {
+          setStatus('Export Failed', 'text-red-500');
+          console.error(err);
+        }
+      });
+
+      el('exportWAVBtn').addEventListener('click', async () => {
+        uiClick();
+        if (!mutatedMusic.length && !mutatedDrums.length){ setStatus('Nothing to render', 'text-zinc-500'); return; }
+        
+        setStatus('Rendering Audio...', 'text-orange-400 animate-pulse');
+        const len = getTotalDuration() + 1.0;
+        
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
+        recordedChunks = [];
+        mediaRecorder = new MediaRecorder(mixOut.stream);
+        mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recordedChunks, {type:'audio/webm'});
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'midi_trashfire_audio_v4.webm'; a.click();
+          URL.revokeObjectURL(url);
+          setStatus('Audio exported (WEBM). Convert to WAV in DAW if needed.', 'text-green-400');
+          log('Audio mixdown complete.');
+        };
+        
+        mediaRecorder.start();
+        stopPlayback();
+        startPlayback(); // Start a fresh run just for recording
+        
+        setTimeout(() => {
+          stopPlayback();
+          mediaRecorder.stop();
+        }, Math.max(100, len * 1000));
+      });
+
+      // Init
+      drawVisualizer([], []);
+      log('System initialized. Awaiting MIDI sequence.');
+
+    })();
+  </script>
+</body>
+</html>
